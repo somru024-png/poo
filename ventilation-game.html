@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ภารกิจน้องลม ช่วยห้องครัวอบอ้าว | วิทยาศาสตร์ ป.6 เครื่องระบายอากาศ</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16324f;--sky:#d9f2ff;--blue:#1e88e5;--teal:#00b8a9;--sun:#ffc93c;--red:#ff5a4f;--green:#2ecc71;--card:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Prompt','Sarabun','Noto Sans Thai',sans-serif;color:var(--ink);min-height:100vh;
+  background:linear-gradient(180deg,#bfe9ff 0%,#eaf9ff 55%,#fff6dc 100%);overflow-x:hidden}
+.cloud{position:fixed;z-index:-1;font-size:64px;opacity:.55;animation:drift 40s linear infinite;pointer-events:none}
+.cloud:nth-child(1){top:6%;left:-10%}.cloud:nth-child(2){top:22%;left:-30%;animation-duration:60s;font-size:44px}
+@keyframes drift{to{transform:translateX(140vw)}}
+#app{max-width:960px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.brand{font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center}
+.pill{background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 3px 0 rgba(22,50,79,.12);font-size:15px}
+.steps{display:flex;gap:6px;margin-bottom:12px}
+.step{flex:1;height:10px;border-radius:9px;background:rgba(22,50,79,.12);overflow:hidden}
+.step i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--sun));transition:width .5s}
+.card{background:var(--card);border-radius:24px;padding:22px;box-shadow:0 8px 0 rgba(22,50,79,.1),0 18px 40px rgba(22,50,79,.12);animation:pop .45s ease}
+@keyframes pop{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.2;margin-bottom:8px}
+h2{font-size:clamp(20px,3.6vw,28px);margin-bottom:6px}
+p{line-height:1.65;font-size:17px}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero .mascot{font-size:110px;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px) rotate(-4deg)}}
+.badge{display:inline-block;background:var(--sun);color:#5a3b00;border-radius:12px;padding:3px 12px;font-weight:700;font-size:14px;margin-bottom:8px}
+.goal{background:#effaf8;border-left:6px solid var(--teal);border-radius:12px;padding:10px 14px;margin:14px 0;font-size:16px}
+.goal b{color:#007a70}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:16px;padding:12px 22px;font-size:18px;font-weight:700;
+  color:#fff;background:var(--blue);box-shadow:0 5px 0 #14609f;transition:transform .08s,box-shadow .08s}
+button:hover{filter:brightness(1.08)}button:active{transform:translateY(4px);box-shadow:0 1px 0 #14609f}
+button.go{background:var(--green);box-shadow:0 5px 0 #1b9a52}
+button.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(22,50,79,.2);border:2px solid #cfe3f3}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.lab{display:grid;grid-template-columns:1fr 230px;gap:14px;margin-top:10px}
+@media(max-width:760px){.lab{grid-template-columns:1fr}}
+canvas{width:100%;height:auto;border-radius:18px;border:4px solid var(--ink);background:#fff;touch-action:manipulation;display:block}
+.panel{background:#f4faff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.thermo{height:26px;border-radius:14px;background:#e3eef7;overflow:hidden;border:2px solid var(--ink)}
+.thermo i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fc3f7,#ffd54f,#ff5a4f);transition:width .15s}
+.temp{font-size:34px;font-weight:700}
+.legend{font-size:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;background:#fff;color:var(--ink);border:3px solid #cfe3f3;box-shadow:0 4px 0 #cfe3f3;font-weight:500;font-size:17px;padding:13px 16px}
+.opt:hover{border-color:var(--blue)}
+.opt.right{background:#e6fbef;border-color:var(--green);box-shadow:0 4px 0 #1b9a52;animation:pop .3s}
+.opt.wrong{background:#ffecea;border-color:var(--red);box-shadow:0 4px 0 #c83e35;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fb{margin-top:14px;padding:14px 16px;border-radius:14px;font-size:16px;line-height:1.6;display:none}
+.fb.show{display:block;animation:pop .3s}
+.fb.ok{background:#e6fbef;border:2px solid var(--green)}.fb.no{background:#fff4e0;border:2px solid var(--sun)}
+.scene{font-size:64px;text-align:center;margin:6px 0}
+.stars{font-size:42px;letter-spacing:6px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.learn{background:#f4faff;border-radius:16px;padding:14px;font-size:15.5px;line-height:1.55}
+.learn b{display:block;font-size:18px;margin-bottom:3px}
+.hidden{display:none!important}
+.confetti{position:fixed;top:-30px;font-size:28px;animation:fall linear forwards;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+footer{text-align:center;font-size:13px;opacity:.7;margin:16px 0 6px}
+</style>
+</head>
+<body>
+<div class="cloud">☁️</div><div class="cloud">☁️</div>
+<div id="app">
+  <header>
+    <div class="brand">🌬️ ภารกิจน้องลม <span style="font-weight:400;font-size:14px">| วิทย์ ป.6</span></div>
+    <div style="display:flex;gap:8px"><span class="pill" id="scoreBox">⭐ 0 คะแนน</span><button class="alt" id="sndBtn" style="padding:4px 14px;font-size:16px" aria-label="เปิดปิดเสียง">🔊</button></div>
+  </header>
+  <div class="steps"><div class="step"><i id="s1"></i></div><div class="step"><i id="s2"></i></div><div class="step"><i id="s3"></i></div></div>
+
+  <!-- INTRO -->
+  <section id="intro" class="card">
+    <div class="hero">
+      <div class="mascot">🧑‍🔬</div>
+      <div style="flex:1;min-width:240px">
+        <span class="badge">วิทยาศาสตร์ ป.6 · การถ่ายโอนความร้อน &amp; เครื่องระบายอากาศ</span>
+        <h1>ห้องครัวโรงเรียนอบอ้าวมาก!<br>ช่วยน้องลมออกแบบช่องระบายอากาศ</h1>
+        <p>แม่ครัวใจดีทำอาหารกลางวันให้นักเรียนทั้งโรงเรียน แต่ห้องครัวร้อนจนใกล้เป็นลม 🥵 เธอคือ <b>"นักสืบอากาศ"</b> ต้องทดลอง ตอบคำถาม และแก้ปัญหา 3 ภารกิจ เพื่อให้ห้องกลับมาเย็นสบาย!</p>
+      </div>
+    </div>
+    <div class="goal"><b>🎯 เป้าหมายการเรียนรู้:</b> อธิบายได้ว่าอากาศร้อนลอยขึ้น อากาศเย็นจมลง (การพาความร้อน) และเลือกตำแหน่งช่องระบายอากาศ/เครื่องระบายอากาศได้เหมาะสม</div>
+    <div class="grid3">
+      <div class="learn"><b>🔬 ภารกิจ 1</b>ทดลองวางช่องลมในห้องครัวจำลอง</div>
+      <div class="learn"><b>🧠 ภารกิจ 2</b>ตอบคำถามนักสืบอากาศ 6 ข้อ</div>
+      <div class="learn"><b>🏠 ภารกิจ 3</b>แก้ปัญหาอากาศในสถานที่จริง 4 ที่</div>
+    </div>
+    <div class="row"><button class="go" id="startBtn">▶ เริ่มภารกิจ!</button></div>
+  </section>
+
+  <!-- MISSION 1 -->
+  <section id="m1" class="card hidden">
+    <span class="badge">ภารกิจ 1 · ห้องทดลองอากาศ</span>
+    <h2>🔬 วางช่องลมบนผนัง แล้วดูว่าอากาศเคลื่อนที่อย่างไร</h2>
+    <p id="m1Step">ก่อนทดลอง <b>ทำนาย</b> ก่อนนะ: เตาไฟทำให้อากาศรอบเตาร้อนขึ้น อากาศร้อนนั้นจะเคลื่อนที่อย่างไร?</p>
+    <div id="predict" class="opts">
+      <button class="opt" data-p="up">⬆️ ลอยขึ้นไปทางเพดาน</button>
+      <button class="opt" data-p="down">⬇️ จมลงไปที่พื้น</button>
+      <button class="opt" data-p="stay">⏺️ อยู่นิ่ง ๆ ที่เดิม</button>
+    </div>
+    <div id="labBox" class="hidden">
+      <p style="font-size:16px">👆 <b>คลิกวงกลมบนผนังซ้าย-ขวา</b> เพื่อเปิด/ปิดช่องลม (ใช้ได้ <b>2 ช่อง</b>) แล้วกด "เริ่มทดลอง" ลุ้นให้อุณหภูมิห้องต่ำที่สุด!</p>
+      <div class="lab">
+        <canvas id="cv" width="720" height="400" aria-label="ภาพตัดขวางห้องครัวจำลอง"></canvas>
+        <div class="panel">
+          <div>🌡️ อุณหภูมิเฉลี่ยในห้อง</div>
+          <div class="temp" id="tempTxt">30.0 °C</div>
+          <div class="thermo"><i id="thermoBar"></i></div>
+          <div class="legend"><span class="dot" style="background:#4fc3f7"></span>เย็น <span class="dot" style="background:#ffd54f"></span>อุ่น <span class="dot" style="background:#ff5a4f"></span>ร้อน</div>
+          <div style="font-size:14px" id="ventInfo">ช่องลมที่เปิด: 0/2</div>
+          <button class="go" id="runBtn">🧪 เริ่มทดลอง</button>
+          <button class="alt" id="resetBtn" style="font-size:15px;padding:8px">↺ ล้างช่องลม</button>
+        </div>
+      </div>
+    </div>
+    <div id="m1Result" class="fb"></div>
+    <div class="row"><button class="go hidden" id="m1Next">ไปภารกิจ 2 ➜</button><button class="alt hidden" id="m1Retry">🔁 ลองจัดใหม่ (คะแนนดีสุดจะถูกเก็บไว้)</button></div>
+  </section>
+
+  <!-- MISSION 2 -->
+  <section id="m2" class="card hidden">
+    <span class="badge" id="qBadge">ภารกิจ 2 · ข้อ 1/6</span>
+    <h2 id="qText"></h2>
+    <div class="scene" id="qScene"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="qFb"></div>
+    <div class="row"><button class="go hidden" id="qNext">ข้อต่อไป ➜</button></div>
+  </section>
+
+  <!-- MISSION 3 -->
+  <section id="m3" class="card hidden">
+    <span class="badge" id="cBadge">ภารกิจ 3 · สถานที่ 1/4</span>
+    <h2 id="cTitle"></h2>
+    <div class="scene" id="cScene"></div>
+    <p id="cText"></p>
+    <div class="opts" id="cOpts"></div>
+    <div class="fb" id="cFb"></div>
+    <div class="row"><button class="go hidden" id="cNext">ต่อไป ➜</button></div>
+  </section>
+
+  <!-- FINISH -->
+  <section id="end" class="card hidden" style="text-align:center">
+    <div class="scene" style="font-size:90px">🏆</div>
+    <h1 id="endTitle">นักสืบอากาศระดับทอง!</h1>
+    <div class="stars" id="endStars">⭐⭐⭐</div>
+    <p style="font-size:22px;margin-top:6px"><b id="endScore">0</b> / 100 คะแนน</p>
+    <p id="endMsg" style="margin-top:6px"></p>
+    <div class="grid3" style="text-align:left">
+      <div class="learn"><b>🔥 การพาความร้อน</b>อากาศร้อนขยายตัว เบากว่า จึงลอยขึ้น อากาศเย็นหนักกว่าจึงจมลง เกิดเป็นวงหมุนเวียน</div>
+      <div class="learn"><b>🪟 ต้องมีทางเข้า-ออก</b>ช่องบนระบายอากาศร้อนออก ช่องล่างให้อากาศเย็นไหลเข้า ลมจึงหมุนเวียนต่อเนื่อง</div>
+      <div class="learn"><b>🌿 ประโยชน์</b>ลดความร้อน ควัน กลิ่น ความชื้น และทำให้อากาศสดชื่น ช่วยให้สุขภาพดี</div>
+    </div>
+    <div class="row" style="justify-content:center"><button class="go" id="againBtn">🔁 เล่นอีกครั้ง</button></div>
+  </section>
+
+  <footer>สร้างด้วย Canva Code · สื่อการเรียนรู้วิทยาศาสตร์ ป.6 เรื่อง เครื่องระบายอากาศ</footer>
+</div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let score=0, m1Best=0, sound=true;
+const sections=['intro','m1','m2','m3','end'];
+function show(id){sections.forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));window.scrollTo({top:0,behavior:'smooth'});
+  $('#s1').style.width=['m1','m2','m3','end'].includes(id)?(id==='m1'?'50%':'100%'):'0';
+  $('#s2').style.width=['m2','m3','end'].includes(id)?(id==='m2'?'50%':'100%'):'0';
+  $('#s3').style.width=['m3','end'].includes(id)?(id==='m3'?'50%':'100%'):'0';}
+function addScore(n){score+=n;$('#scoreBox').textContent='⭐ '+score+' คะแนน'}
+/* ---------- sound ---------- */
+let ac;function beep(f,d=.15,type='sine',v=.15){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);
+  o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+const good=()=>{beep(660,.12);setTimeout(()=>beep(880,.2),110)}, bad=()=>beep(180,.3,'sawtooth',.1);
+$('#sndBtn').onclick=e=>{sound=!sound;e.target.textContent=sound?'🔊':'🔇'};
+function confetti(){const em=['🎉','⭐','✨','🌬️','🎈'];for(let i=0;i<36;i++){const c=document.createElement('div');c.className='confetti';
+  c.textContent=em[i%5];c.style.left=Math.random()*100+'vw';c.style.animationDuration=(2+Math.random()*2.5)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),5000)}}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- INTRO ---------- */
+$('#startBtn').onclick=()=>{beep(520);show('m1')};
+
+/* ---------- MISSION 1 : simulation ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),W=720,H=400,N=140,TOUT=30,FRAMES=720,HEAT=0.8,WALL=0.0005;
+const slots=[];[['L',0],['R',W]].forEach(([s,x])=>[['บน',.2],['กลาง',.5],['ล่าง',.8]].forEach(([n,f])=>slots.push({side:s,x,y:H*f,lv:f<.4?'high':f>.6?'low':'mid',name:n,on:false})));
+let P=[],frame=0,running=false,raf=0,trace=[];
+function initP(){P=[];for(let i=0;i<N;i++)P.push({x:60+Math.random()*(W-120),y:40+Math.random()*(H-80),vx:0,vy:0,T:TOUT})}
+function colorOf(T){const k=Math.max(0,Math.min(1,(T-28)/22));
+  const a=[79,195,247],b=[255,213,79],c=[255,90,79];let r,g,bl;
+  if(k<.5){const t=k*2;[r,g,bl]=a.map((v,i)=>v+(b[i]-v)*t)}else{const t=(k-.5)*2;[r,g,bl]=b.map((v,i)=>v+(c[i]-v)*t)}
+  return `rgb(${r|0},${g|0},${bl|0})`}
+function active(){return slots.filter(s=>s.on)}
+function mean(){return P.reduce((a,p)=>a+p.T,0)/P.length}
+let FL=null,flashes=[];
+function flowSetup(){const V=active().sort((a,b)=>a.y-b.y);FL=V.length>=2?{out:V[0],inn:V[V.length-1],r:(.04+.96*Math.pow(Math.min(1,(V[V.length-1].y-V[0].y)/(H*.6)),1.5))*(V[0].lv==='low'?.4:1)}:null}
+function step(){
+  const Tm=mean();
+  for(const p of P){
+    if(Math.abs(p.x-W/2)<130&&p.y>H-130)p.T=Math.min(80,p.T+HEAT);       // เตาให้ความร้อน
+    p.T+=(TOUT-p.T)*WALL;                                              // สูญเสียความร้อนทางผนัง
+    p.vy-=(p.T-Tm)*0.014;                                               // ร้อนลอย เย็นจม
+    p.vx+=(Math.random()-.5)*.09;p.vy+=(Math.random()-.5)*.05;
+    if(FL){const dx=FL.out.x-p.x,dy=FL.out.y-p.y,d=Math.hypot(dx,dy);if(d<190){p.vx+=dx/d*.12*FL.r;p.vy+=dy/d*.12*FL.r}} // ลมถูกดูดไปที่ช่องระบายออก
+    p.vx*=.965;p.vy*=.965;p.x+=p.vx;p.y+=p.vy;
+    if(p.x<8){p.x=8;p.vx=Math.abs(p.vx)}if(p.x>W-8){p.x=W-8;p.vx=-Math.abs(p.vx)}
+    if(p.y<8){p.y=8;p.vy=Math.abs(p.vy)*.3}if(p.y>H-8){p.y=H-8;p.vy=-Math.abs(p.vy)*.3}
+  }
+  // อุณหภูมิผสมกันระหว่างอนุภาคใกล้กัน
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=P[i],b=P[j];if(Math.abs(a.x-b.x)<34&&Math.abs(a.y-b.y)<34){const m=(b.T-a.T)*.004;a.T+=m;b.T-=m;const dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||1;if(d<15){const f=(15-d)*.02;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}}}
+  // ระบายออกที่ช่องที่สูงกว่า / อากาศเย็นไหลเข้าที่ช่องที่ต่ำกว่า (ต้องมีอย่างน้อย 2 ช่อง)
+  if(FL&&Math.random()<FL.r*0.08){
+    // อากาศร้อนลอยสะสมบริเวณสูง ช่องระบายที่สูงจึงไล่อากาศที่ร้อนที่สุดออกก่อน
+    const near=P;
+    if(near.length){const p=FL.out.lv==='low'?near[Math.random()*near.length|0]:near.reduce((a,b)=>b.T>a.T?b:a);
+      flashes.push({x:p.x,y:p.y,t:12});const o=FL.inn;p.x=o.x?o.x-16:16;p.y=o.y+(Math.random()-.5)*30;p.T=TOUT;p.vx=o.x?-2.4:2.4;p.vy=0}}
+}
+function drawRoom(){
+  ctx.clearRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fff1e0');g.addColorStop(1,'#fffaf3');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // ความร้อนรอบเตา
+  const hg=ctx.createRadialGradient(W/2,H-20,10,W/2,H-20,200);hg.addColorStop(0,'rgba(255,90,60,.25)');hg.addColorStop(1,'rgba(255,90,60,0)');ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);
+  // เตา
+  ctx.fillStyle='#455a64';ctx.fillRect(W/2-80,H-26,160,26);ctx.font='38px serif';ctx.textAlign='center';
+  ctx.fillText('🍲',W/2-40,H-30);ctx.fillText('🔥',W/2,H-28);ctx.fillText('🍳',W/2+40,H-30);
+  for(const f of flashes){ctx.beginPath();ctx.arc(f.x,f.y,6+(12-f.t)*2,0,7);ctx.strokeStyle='rgba(255,90,79,'+f.t/12+')';ctx.lineWidth=3;ctx.stroke();f.t--}flashes=flashes.filter(f=>f.t>0);
+  // อนุภาคอากาศ
+  for(const p of P){ctx.beginPath();ctx.arc(p.x,p.y,6.5,0,7);ctx.fillStyle=colorOf(p.T);ctx.globalAlpha=.85;ctx.fill();ctx.globalAlpha=1;}
+  // ช่องลม
+  const act=active();
+  for(const s of slots){const x=s.side==='L'?0:W;
+    ctx.beginPath();ctx.arc(x,s.y,24,0,7);
+    ctx.fillStyle=s.on?'#2ecc71':'rgba(30,136,229,.15)';ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle=s.on?'#1b9a52':'#1e88e5';ctx.setLineDash(s.on?[]:[5,4]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=s.on?'#fff':'#1e88e5';ctx.font='bold 14px Prompt,sans-serif';
+    ctx.textAlign=s.side==='L'?'left':'right';ctx.fillText(s.on?'✔ ช่อง':s.name,s.side==='L'?6:W-6,s.y+5);
+    if(s.on&&running&&FL){ctx.font='22px serif';ctx.fillStyle='#16324f';ctx.fillText(s.side==='L'?'↔':'↔',s.side==='L'?44:W-44,s.y+7)}}
+  ctx.fillStyle='#16324f';ctx.textAlign='center';ctx.font='bold 14px Prompt,sans-serif';
+  ctx.fillText('เพดาน (อากาศร้อนลอยมาตรงนี้)',W/2,20);
+}
+function updateHUD(){const t=mean();$('#tempTxt').textContent=t.toFixed(1)+' °C';$('#thermoBar').style.width=Math.max(0,Math.min(100,(t-28)/22*100))+'%';
+  $('#ventInfo').textContent='ช่องลมที่เปิด: '+active().length+'/2'}
+function loop(){
+  if(!running)return;
+  for(let k=0;k<2;k++)step();frame+=2;
+  const t=mean();if(frame>FRAMES-120)trace.push(t);
+  drawRoom();updateHUD();
+  $('#runBtn').textContent='⏳ กำลังทดลอง '+Math.round(frame/FRAMES*100)+'%';
+  if(frame>=FRAMES){running=false;finishRun()}else raf=requestAnimationFrame(loop)}
+function resetSim(){flowSetup();cancelAnimationFrame(raf);running=false;frame=0;trace=[];initP();drawRoom();updateHUD();$('#runBtn').disabled=false;$('#runBtn').textContent='🧪 เริ่มทดลอง'}
+function evaluate(avg){const on=active(),hi=on.filter(s=>s.lv==='high'),lo=on.filter(s=>s.lv==='low');
+  let stars=avg<=33?3:avg<=38?2:1,why;
+  if(on.length===0)why='ไม่มีช่องลมเลย อากาศร้อนลอยไปค้างที่เพดานและวนอยู่ในห้อง จึงอบอ้าวมาก';
+  else if(on.length===1)why='มีช่องเดียว อากาศไม่มีทางไหลเข้า–ออกครบวง ลมจึงไม่หมุนเวียน ต้องมี "ทางเข้า" และ "ทางออก" คู่กัน';
+  else if(hi.length&&lo.length)why='เยี่ยม! ช่องบนระบายอากาศร้อนที่ลอยขึ้นออก ช่องล่างให้อากาศเย็นไหลเข้ามาแทน เกิดการหมุนเวียนต่อเนื่อง';
+  else if(hi.length===2)why='ช่องอยู่สูงทั้งคู่ อากาศร้อนออกได้ แต่อากาศเย็นเข้าที่ระดับพื้นไม่ได้ ลองย้ายช่องหนึ่งลงมาด้านล่าง';
+  else if(lo.length===2)why='ช่องอยู่ต่ำทั้งคู่ อากาศร้อนที่ลอยค้างเพดานจึงยังไม่ออก ลองย้ายช่องหนึ่งขึ้นไปด้านบน';
+  else why='ลองให้มีช่องบน 1 ช่อง (ไล่อากาศร้อนออก) และช่องล่าง 1 ช่อง (รับอากาศเย็น) จะได้ผลดีกว่านี้';
+  if(on.length===2&&!(hi.length&&lo.length)&&stars===3)stars=2;
+  return{stars,why}}
+function finishRun(){
+  const avg=trace.reduce((a,b)=>a+b,0)/trace.length,{stars,why}=evaluate(avg);
+  const pts=stars*10;if(pts>m1Best){addScore(pts-m1Best);m1Best=pts}
+  const fb=$('#m1Result');fb.className='fb show '+(stars===3?'ok':'no');
+  fb.innerHTML=`<b>ผลการทดลอง: อุณหภูมิเฉลี่ย ${avg.toFixed(1)} °C  ${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</b><br>${why}`;
+  stars===3?(good(),confetti()):bad();
+  $('#m1Next').classList.remove('hidden');$('#m1Retry').classList.remove('hidden');$('#runBtn').textContent='✅ ทดลองเสร็จแล้ว';}
+$$('#predict .opt').forEach(b=>b.onclick=()=>{const ok=b.dataset.p==='up';b.classList.add(ok?'right':'wrong');ok?good():bad();
+  const fb=$('#m1Result');fb.className='fb show '+(ok?'ok':'no');
+  fb.innerHTML=ok?'<b>ถูกต้อง!</b> อากาศร้อนขยายตัว เบากว่าอากาศเย็น จึงลอยขึ้นสู่เพดาน มาดูของจริงในห้องทดลองกัน 👇':'<b>ลองดูอีกที!</b> อากาศร้อนจะ "ลอยขึ้น" เหมือนบอลลูนลมร้อน ลองสังเกตในห้องทดลองข้างล่างว่าเป็นจริงไหม 👇';
+  if(ok)addScore(5);$$('#predict .opt').forEach(x=>x.disabled=true);$('#labBox').classList.remove('hidden');resetSim()});
+cv.addEventListener('pointerdown',e=>{if(running)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  const s=slots.find(s=>Math.hypot(s.x-x,s.y-y)<32);if(!s)return;
+  if(!s.on&&active().length>=2){bad();return}s.on=!s.on;beep(s.on?600:400,.1);drawRoom();updateHUD()});
+$('#runBtn').onclick=()=>{if(running)return;resetSim();$('#m1Result').className='fb';running=true;$('#runBtn').disabled=true;beep(500);raf=requestAnimationFrame(loop)};
+$('#resetBtn').onclick=()=>{slots.forEach(s=>s.on=false);resetSim();$('#m1Result').className='fb';$('#m1Retry').classList.add('hidden')};
+$('#m1Retry').onclick=()=>{resetSim();$('#m1Result').className='fb';$('#m1Retry').classList.add('hidden');$('#m1Next').classList.add('hidden')};
+$('#m1Next').onclick=()=>{beep(520);startQuiz()};
+
+/* ---------- MISSION 2 : quiz ---------- */
+const QS=[
+ {s:'🎈',q:'บอลลูนลมร้อนลอยขึ้นฟ้าได้เพราะอะไร?',a:['อากาศร้อนเบากว่าอากาศเย็น จึงลอยขึ้น','อากาศร้อนหนักกว่าจึงดันขึ้น','ลมพัดจากพื้นเท่านั้น'],c:0,e:'อากาศร้อนขยายตัว ความหนาแน่นน้อยลง จึงเบากว่าอากาศเย็นรอบ ๆ และลอยสูงขึ้น'},
+ {s:'🏭',q:'ถ้าต้องการระบายอากาศร้อนออกจากห้อง ควรเจาะช่องลมไว้ตำแหน่งใด?',a:['ใกล้เพดาน (ที่สูง)','ใกล้พื้นห้อง','ตรงกลางผนังเท่านั้น'],c:0,e:'อากาศร้อนลอยไปรวมกันที่เพดาน ช่องที่อยู่สูงจึงระบายอากาศร้อนออกได้ดีที่สุด'},
+ {s:'🔄',q:'การที่อากาศร้อนลอยขึ้น อากาศเย็นจมลงมาแทนที่เป็นวงหมุนเวียน เรียกว่าอะไร?',a:['การนำความร้อน','การพาความร้อน','การแผ่รังสีความร้อน'],c:1,e:'การพาความร้อน คือการถ่ายโอนความร้อนโดยการเคลื่อนที่ของของไหล (อากาศ/น้ำ) ที่ร้อนขึ้นไป เย็นลงมา'},
+ {s:'🪟',q:'ห้องเรียนมีหน้าต่างบานเดียว ทำไมจึงยังอบอ้าว?',a:['เพราะหน้าต่างเล็กเกินไป','เพราะอากาศไม่มีทางเข้าและทางออกครบวง ลมจึงไม่หมุนเวียน','เพราะแสงสว่างมากเกินไป'],c:1,e:'การระบายอากาศที่ดีต้องมีทั้งช่องที่อากาศไหลเข้า และช่องที่อากาศไหลออก เช่น หน้าต่างตรงข้ามกัน'},
+ {s:'🌀',q:'ข้อใดคือประโยชน์ของเครื่องระบายอากาศ (เช่น พัดลมดูดอากาศ)?',a:['ทำให้ควัน กลิ่น และความชื้นสะสมในห้อง','ช่วยไล่อากาศเสียและความร้อนออก นำอากาศสดเข้ามา','ทำให้ห้องร้อนขึ้น'],c:1,e:'เครื่องระบายอากาศช่วยนำอากาศเสีย ความร้อน ควัน กลิ่น ความชื้นออก และให้อากาศบริสุทธิ์เข้ามาแทน'},
+ {s:'😴',q:'ห้องที่มีคนอยู่มากและปิดมิดชิดทุกด้าน จะเกิดอะไรขึ้น?',a:['อากาศสดชื่นขึ้น','ก๊าซคาร์บอนไดออกไซด์สะสม รู้สึกอึดอัด ง่วง','ไม่มีอะไรเปลี่ยนแปลง'],c:1,e:'คนหายใจออกเป็นคาร์บอนไดออกไซด์ ถ้าไม่ระบายอากาศ ก๊าซจะสะสมทำให้อึดอัด ง่วง และเสียสมาธิ'}];
+let qi=0,qSet=[],answered=false;
+function startQuiz(){qi=0;qSet=QS.map(q=>{const idx=shuffle(q.a.map((t,i)=>i));return{...q,a:idx.map(i=>q.a[i]),c:idx.indexOf(q.c)}});show('m2');showQ()}
+function showQ(){const q=qSet[qi];answered=false;$('#qBadge').textContent=`ภารกิจ 2 · ข้อ ${qi+1}/${qSet.length}`;$('#qText').textContent=q.q;$('#qScene').textContent=q.s;
+  $('#qFb').className='fb';$('#qNext').classList.add('hidden');
+  $('#qOpts').innerHTML='';q.a.forEach((t,i)=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>pickQ(i,b);$('#qOpts').appendChild(b)})}
+function pickQ(i,b){if(answered)return;const q=qSet[qi],ok=i===q.c,opts=$$('#qOpts .opt');
+  if(ok){answered=true;b.classList.add('right');addScore(7);good();opts.forEach(o=>o.disabled=true);
+    $('#qFb').className='fb show ok';$('#qFb').innerHTML='<b>🎉 ถูกต้อง!</b> '+q.e;$('#qNext').classList.remove('hidden');$('#qNext').textContent=qi===qSet.length-1?'ไปภารกิจ 3 ➜':'ข้อต่อไป ➜'}
+  else{b.classList.add('wrong');b.disabled=true;bad();$('#qFb').className='fb show no';$('#qFb').innerHTML='<b>ยังไม่ใช่ ลองอีกครั้ง!</b> 💡 คำใบ้: '+q.e.split(' ').slice(0,4).join(' ')+'…';}}
+$('#qNext').onclick=()=>{beep(520);if(++qi>=qSet.length){startCases()}else showQ()};
+
+/* ---------- MISSION 3 : real-world cases ---------- */
+const CS=[
+ {s:'🍳',t:'ห้องครัวมีควันและกลิ่นอาหารเต็มห้อง',d:'แม่ครัวผัดกระเทียมเหนือเตา ควันร้อนลอยขึ้น ควรติดเครื่องระบายอากาศไว้ตรงไหน?',a:['ผนังสูงใกล้เพดาน เหนือเตา','ใกล้พื้นข้างตู้เย็น','ติดกลางผนังด้านข้างต่ำ ๆ'],c:0,e:'ควันและอากาศร้อนลอยขึ้นสูง พัดลมดูดอากาศที่เหนือเตาและใกล้เพดานจึงดูดออกได้ทันที'},
+ {s:'🏫',t:'ห้องเรียนบ่ายร้อนอบอ้าว',d:'ห้องมีหน้าต่างด้านทิศตะวันตกเท่านั้น นักเรียนมีเหงื่อซึมตลอดเวลา ควรทำอย่างไร?',a:['ปิดหน้าต่างให้สนิท','เปิดหน้าต่างและช่องลมฝั่งตรงข้าม ให้ลมพัดผ่านห้อง','เพิ่มจำนวนโต๊ะเรียน'],c:1,e:'ช่องทางเข้าและออกที่อยู่ตรงข้ามกัน ทำให้ลมพัดผ่านห้องและพาความร้อนออกไป'},
+ {s:'🚿',t:'ห้องน้ำไม่มีหน้าต่าง ชื้นและมีกลิ่น',d:'ห้องน้ำเล็ก ๆ ไม่มีหน้าต่าง ไอน้ำร้อนลอยขึ้นสูง ควรเลือกวิธีใด?',a:['ติดพัดลมระบายอากาศที่ผนังสูงหรือเพดาน','ปิดประตูให้แน่นที่สุด','วางพัดลมตั้งพื้นไว้ในมุมห้อง'],c:0,e:'ไอน้ำอุ่นลอยขึ้นด้านบน พัดลมระบายอากาศที่สูงจึงดูดไอชื้นและกลิ่นออกได้ดี'},
+ {s:'🏠',t:'บ้านใต้หลังคาร้อนมาก',d:'อากาศร้อนลอยไปสะสมใต้หลังคาตลอดบ่าย บ้านจะเย็นลงได้อย่างไร?',a:['ทาสีหลังคาให้เข้มขึ้น','ติดช่องลมที่จั่วหลังคา (ที่สูง) และมีช่องลมที่ชายคาให้อากาศเย็นเข้า','ปิดช่องทุกช่องไม่ให้ลมเข้า'],c:1,e:'ช่องสูงระบายอากาศร้อนออก ช่องต่ำใต้ชายคารับอากาศเย็นเข้า เกิดการหมุนเวียนตลอดวัน'}];
+let ci=0,cAns=false;
+function startCases(){ci=0;show('m3');showC()}
+function showC(){const c=CS[ci];cAns=false;$('#cBadge').textContent=`ภารกิจ 3 · สถานที่ ${ci+1}/${CS.length}`;$('#cTitle').textContent=c.t;$('#cScene').textContent=c.s;$('#cText').textContent=c.d;
+  $('#cFb').className='fb';$('#cNext').classList.add('hidden');$('#cOpts').innerHTML='';
+  const idx=shuffle(c.a.map((_,i)=>i));idx.forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=c.a[i];b.onclick=()=>pickC(i,b);$('#cOpts').appendChild(b)})}
+function pickC(i,b){if(cAns)return;const c=CS[ci];
+  if(i===c.c){cAns=true;b.classList.add('right');addScore(7);good();$$('#cOpts .opt').forEach(o=>o.disabled=true);
+    $('#cFb').className='fb show ok';$('#cFb').innerHTML='<b>🎉 แก้ปัญหาได้สำเร็จ!</b> '+c.e;$('#cNext').classList.remove('hidden');$('#cNext').textContent=ci===CS.length-1?'ดูผลสรุป 🏆':'ต่อไป ➜'}
+  else{b.classList.add('wrong');b.disabled=true;bad();$('#cFb').className='fb show no';$('#cFb').innerHTML='<b>ลองคิดอีกครั้ง!</b> นึกถึงว่าอากาศร้อนไปอยู่ตรงไหน และอากาศเย็นควรเข้ามาทางไหน 🤔'}}
+$('#cNext').onclick=()=>{beep(520);if(++ci>=CS.length)finish();else showC()};
+
+/* ---------- FINISH ---------- */
+function finish(){show('end');const s=Math.min(100,score);
+  $('#endScore').textContent=s;const st=s>=85?3:s>=60?2:1;$('#endStars').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);
+  $('#endTitle').textContent=st===3?'นักสืบอากาศระดับทอง!':st===2?'นักสืบอากาศระดับเงิน!':'นักสืบอากาศฝึกหัด';
+  $('#endMsg').textContent=st===3?'ห้องครัวเย็นสบายแล้ว! แม่ครัวขอบคุณมาก เธอเข้าใจการระบายอากาศอย่างลึกซึ้ง':'ห้องครัวเย็นลงแล้ว ลองเล่นอีกครั้งเพื่อเก็บให้ครบทุกดาว!';
+  confetti();beep(784,.3);setTimeout(()=>beep(988,.4),200)}
+$('#againBtn').onclick=()=>{score=0;m1Best=0;addScore(0);slots.forEach(s=>s.on=false);$$('#predict .opt').forEach(o=>{o.disabled=false;o.className='opt'});
+  $('#labBox').classList.add('hidden');$('#m1Result').className='fb';$('#m1Next').classList.add('hidden');$('#m1Retry').classList.add('hidden');show('intro')};
+
+initP();drawRoom();show('intro');
+window.__sim={slots,step,flowSetup,initP,mean,P:()=>P};
+})();
+</script>
+</body>
+</html>
