@@ -169,6 +169,7 @@ table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
     <h1>แดชบอร์ดประเมินตนเอง · สำนักงานเขตพื้นที่การศึกษาสีเขียวที่ยั่งยืน
       <small>สพป.หนองคาย เขต 1 · ยึดคู่มือการดำเนินงานของ สพฐ. (32 ตัวชี้วัด 160 คะแนนดิบ → 100 คะแนน)</small></h1>
   </div>
+  <div class="mini" id="syncSt" title="สถานะการบันทึกข้อมูล" style="font-weight:600;font-size:.82rem">💾 เฉพาะเครื่องนี้</div>
   <div class="mini" title="คะแนนรวมที่นับแล้ว"><span>คะแนน</span><b id="miniScore">0.00</b><span>/ 100</span></div>
   <div class="tools">
     <button class="btn" id="btnExport">⬇ ส่งออกไฟล์สำรอง</button>
@@ -542,7 +543,7 @@ function normalize(src){
  }
  return s;
 }
-function save(){try{localStorage.setItem(STORE,JSON.stringify(S));}catch(e){toast('บันทึกในเบราว์เซอร์ไม่ได้ (พื้นที่เต็มหรือปิดการเก็บข้อมูล) กรุณาส่งออกไฟล์สำรอง');}}
+function save(){if(SYNC.on){syncPush();return;}try{localStorage.setItem(STORE,JSON.stringify(S));}catch(e){toast('บันทึกในเบราว์เซอร์ไม่ได้ (พื้นที่เต็มหรือปิดการเก็บข้อมูล) กรุณาส่งออกไฟล์สำรอง');}}
 function load(){try{const j=localStorage.getItem(STORE);if(j)S=normalize(JSON.parse(j));}catch(e){S=blank();}}
 
 /* ===================================================================
@@ -1088,8 +1089,8 @@ function onChange(e){
 }
 function renderEvidenceKeep(){const y=window.scrollY;const open=[...document.querySelectorAll('.ev-d[open]')].map(d=>d.querySelector('.code').textContent);renderEvidence();document.querySelectorAll('.ev-d').forEach(d=>{if(open.includes(d.querySelector('.code').textContent))d.open=true;});window.scrollTo({top:y});}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.p);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on');});
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!MODAL_STICKY)$('#modal').classList.remove('on');});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!MODAL_STICKY)$('#modal').classList.remove('on');});
 document.addEventListener('click',e=>{if(e.target.id==='btnPrint'){renderReport();try{window.print();}catch(err){}if(window.claude)toast('ถ้าไม่มีหน้าต่างพิมพ์ขึ้น ให้กด “ดาวน์โหลดรายงาน” แล้วเปิดไฟล์เพื่อพิมพ์');}
  if(e.target.id==='btnTest')showTest();
  if(e.target.id==='btnExport')exportData();
@@ -1105,12 +1106,13 @@ window.addEventListener('beforeprint',()=>{renderReport();});
 
 /* ---------- กล่องข้อความในหน้า (ใช้แทน alert/confirm ที่กรอบเผยแพร่ไม่รองรับ) ---------- */
 function showMsg(html){$('#modalBox').innerHTML=html+'<div style="margin-top:12px;text-align:right"><button class="btn pri" data-act="closemodal">ปิด</button></div>';$('#modal').classList.add('on');}
-function askConfirm(html,yes){
- $('#modalBox').innerHTML=html+'<div style="margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-act="closemodal">ยกเลิก</button><button class="btn pri" id="cfYes">ยืนยัน</button></div>';
- $('#modal').classList.add('on');$('#cfYes').onclick=()=>{$('#modal').classList.remove('on');yes();};
+function askConfirm(html,yes,no){
+ $('#modalBox').innerHTML=html+'<div style="margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="cfNo">ยกเลิก</button><button class="btn pri" id="cfYes">ยืนยัน</button></div>';
+ MODAL_STICKY=true;$('#modal').classList.add('on');$('#cfYes').onclick=()=>{MODAL_STICKY=false;$('#modal').classList.remove('on');yes();};
+ $('#cfNo').onclick=()=>{MODAL_STICKY=false;$('#modal').classList.remove('on');if(no)no();};
 }
 /* บันทึกไฟล์: ใช้ความสามารถ downloads เมื่อเผยแพร่ ไม่งั้นใช้ลิงก์ดาวน์โหลดปกติ; ถ้าไม่ได้ให้คัดลอกข้อความ */
-let DL=null;
+let DL=null,MODAL_STICKY=false;
 try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d;}).catch(()=>{});}catch(e){}
 async function saveFile(name,text,mime){
  if(window.claude){
@@ -1146,9 +1148,90 @@ function pasteImport(){
  $('#piGo').onclick=()=>{const t=$('#piTa').value;$('#modal').classList.remove('on');importText(t);};
 }
 
+/* ===================================================================
+   ซิงก์ข้อมูลกลาง (ความสามารถ db) — เก็บเป็นเอกสารย่อยรายตัวชี้วัด เพื่อไม่ให้คนแก้คนละข้อเขียนทับกัน
+   ถ้าเชื่อมต่อไม่ได้ ใช้การเก็บในเบราว์เซอร์เครื่องนี้ตามเดิม
+   =================================================================== */
+const SYNC={on:false,ready:false,last:{},remoteJ:{},timer:null,err:false,col:null,deferred:false};
+function setSt(t,c){const e=document.getElementById('syncSt');if(e){e.textContent=t;e.style.background=c||'';}}
+function docMap(){
+ const m={};
+ I.forEach(i=>{m['ind-'+idf(i.code)]={code:i.code,v:S.ind[i.code]};m['evd-'+idf(i.code)]={code:i.code,v:S.evd[i.code]};});
+ m['meta']={cfg:S.cfg,res:{fy:S.res.fy,base:S.res.base,staff:S.res.staff}};
+ RES.forEach(r=>{m['res-'+r.k]={k:r.k,v:S.res.items[r.k]};});
+ return m;
+}
+function syncPush(){
+ if(!SYNC.on||!SYNC.ready)return;
+ setSt('☁ กำลังบันทึก…');clearTimeout(SYNC.timer);
+ SYNC.timer=setTimeout(async()=>{
+  const m=docMap();let fail=false;
+  for(const id of Object.keys(m)){
+   const j=JSON.stringify(m[id]);if(SYNC.last[id]===j)continue;
+   SYNC.last[id]=j;SYNC.remoteJ[id]=j;
+   try{await SYNC.db.doc('gsa/'+id).set({j});}catch(e){fail=true;}
+  }
+  if(fail){SYNC.err=true;setSt('⚠ บันทึกส่วนกลางไม่ได้ (อาจไม่มีสิทธิ์แก้ไข)','rgba(185,28,28,.55)');toast('บันทึกลงข้อมูลกลางไม่ได้ — ต้องได้รับสิทธิ์ผู้แก้ไข/ผู้ร่วมจัดทำจากเจ้าของลิงก์ หรือใช้ไฟล์สำรองเก็บข้อมูลไว้');}
+  else{SYNC.err=false;setSt('☁ ข้อมูลกลาง · บันทึกแล้ว');}
+ },500);
+}
+function applyRemote(id,j){
+ let o;try{o=JSON.parse(j);}catch(e){return false;}
+ if(!o||typeof o!=='object')return false;
+ if(id==='meta'){const n=normalize({cfg:o.cfg,res:o.res});S.cfg=n.cfg;S.res.fy=n.res.fy;S.res.base=n.res.base;S.res.staff=n.res.staff;}
+ else if(id.startsWith('ind-')){const c=o.code;if(!IDX[c])return false;const n=normalize({ind:{[c]:o.v}});S.ind[c]=n.ind[c];}
+ else if(id.startsWith('evd-')){const c=o.code;if(!IDX[c])return false;const n=normalize({ind:{[c]:S.ind[c]},evd:{[c]:o.v}});S.evd[c]=n.evd[c];}
+ else if(id.startsWith('res-')){const k=o.k;if(!S.res.items[k])return false;const n=normalize({res:{items:{[k]:o.v}}});S.res.items[k]=n.res.items[k];}
+ else return false;
+ return true;
+}
+function focusBusy(){const a=document.activeElement;return !!(a&&a!==document.body&&a.closest('main')&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'||(a.tagName==='INPUT'&&!/checkbox|button/.test(a.type))));}
+function rerenderKeep(){const y=window.scrollY;RENDER[CUR]();window.scrollTo({top:y});updateMini();}
+document.addEventListener('focusout',()=>{if(SYNC.deferred){setTimeout(()=>{if(!focusBusy()){SYNC.deferred=false;rerenderKeep();}},50);}});
+function hasLocalData(){const a=docMap(),b=(()=>{const keep=S;S=blank();const m=docMap();S=keep;return m;})();return Object.keys(a).some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));}
+function markSynced(){const m=docMap();Object.keys(m).forEach(k=>SYNC.last[k]=JSON.stringify(m[k]));}
+function onRemote(snap){
+ if(snap.metadata&&snap.metadata.fromCache&&!SYNC.ready)return; // รอข้อมูลจริงจากเซิร์ฟเวอร์ก่อน
+ const docs=snap.docs||[];
+ if(!SYNC.ready){
+  // ครั้งแรก: ตัดสินว่าใช้ข้อมูลส่วนกลางหรือข้อมูลในเครื่อง
+  const mine=hasLocalData();
+  if(docs.length===0){
+   SYNC.on=true;SYNC.ready=true;
+   if(mine){askConfirm('<h2>เปิดใช้ข้อมูลกลาง</h2><p>ยังไม่มีข้อมูลส่วนกลาง แต่พบข้อมูลที่กรอกไว้ในเครื่องนี้ ต้องการ <b>อัปโหลดขึ้นเป็นข้อมูลกลาง</b> เพื่อให้ทุกคนเห็นตรงกันหรือไม่?<br><span class="hint">ถ้ายกเลิก ข้อมูลในเครื่องนี้จะยังอยู่ แต่หน้านี้จะเริ่มจากว่างเปล่า</span></p>',()=>{syncPush();},()=>{S=blank();markSynced();RENDER[CUR]();updateMini();});}else markSynced();
+   setSt('☁ ข้อมูลกลาง · ยังว่าง');
+  }else{
+   SYNC.on=true;SYNC.ready=true;S=blank();
+   docs.forEach(d=>{const j=(d.data()||{}).j;if(typeof j==='string'&&applyRemote(d.id,j))SYNC.remoteJ[d.id]=j;});
+   const m=docMap();Object.keys(m).forEach(k=>SYNC.last[k]=JSON.stringify(m[k]));
+   RENDER[CUR]();updateMini();setSt('☁ ข้อมูลกลาง · ซิงก์แล้ว');
+   if(mine)toast('ใช้ข้อมูลกลางแทนข้อมูลในเครื่องนี้ (ข้อมูลเดิมในเครื่องยังไม่ถูกลบ)');
+  }
+  return;
+ }
+ let changed=false;const m=docMap();
+ docs.forEach(d=>{
+  const j=(d.data()||{}).j;if(typeof j!=='string'||SYNC.remoteJ[d.id]===j)return;
+  const localNow=m[d.id]?JSON.stringify(m[d.id]):null;
+  if(localNow!==null&&localNow!==SYNC.last[d.id])return; // มีการแก้ไขในเครื่องที่ยังไม่ส่ง ให้ฉบับของเราชนะ
+  SYNC.remoteJ[d.id]=j;
+  if(applyRemote(d.id,j)){changed=true;SYNC.last[d.id]=JSON.stringify(docMap()[d.id]);}
+ });
+ if(changed){updateMini();if(focusBusy())SYNC.deferred=true;else rerenderKeep();toast('มีผู้อื่นอัปเดตข้อมูล — แสดงข้อมูลล่าสุดแล้ว');}
+ setSt('☁ ข้อมูลกลาง · ซิงก์แล้ว');
+}
+async function initSync(){
+ if(!(window.claude&&claude.use))return;
+ try{
+  const db=await claude.use('db');if(!db)return;
+  SYNC.db=db;setSt('☁ กำลังเชื่อมต่อข้อมูลกลาง…');
+  const t=setTimeout(()=>{if(!SYNC.ready)setSt('💾 เฉพาะเครื่องนี้ (เชื่อมต่อข้อมูลกลางไม่ได้)');},10000);
+  db.collection('gsa').onSnapshot(snap=>{clearTimeout(t);onRemote(snap);},err=>{clearTimeout(t);if(!SYNC.ready)setSt('💾 เฉพาะเครื่องนี้ (เชื่อมต่อข้อมูลกลางไม่ได้)');});
+ }catch(e){setSt('💾 เฉพาะเครื่องนี้');}
+}
 /* ---------- เริ่มต้น ---------- */
 window.GSA={get S(){return S;},set S(v){S=v;},evalAll,evalInd,fullState,blank,normalize,runSelfTest,IDX,I,CATS,go,save,W};
-S=blank();load();go('overview');
+S=blank();load();go('overview');initSync();
 </script>
 </body>
 </html>
