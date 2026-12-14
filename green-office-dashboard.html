@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>แดชบอร์ดประเมินตนเอง สพป.หนองคาย เขต 1 – สำนักงานเขตพื้นที่การศึกษาสีเขียวที่ยั่งยืน</title>
+<meta name="claude:search" content="แดชบอร์ดประเมินตนเองแบบกรอกข้อมูล 6 หน้า (ภาพรวม ตัวชี้วัด หลักฐาน ทรัพยากร แผนเร่งรัด รายงาน) ตามเกณฑ์สำนักงานเขตพื้นที่การศึกษาสีเขียวที่ยั่งยืน 32 ตัวชี้วัด คิดคะแนนเต็ม 100 และระดับทอง เงิน ทองแดง มีกราฟแท่งรายหมวดสีเขียว ใช้ได้ทั้งมือถือและคอมพิวเตอร์ เรียกอีกชื่อว่า Green Office self-assessment checklist">
 <style>
 :root{
   --g900:#0f3d27;--g800:#14532d;--g700:#166534;--g600:#15803d;--g500:#22a05a;--g100:#dcf3e4;--g50:#f0faf3;
@@ -171,7 +172,8 @@ table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
   <div class="mini" title="คะแนนรวมที่นับแล้ว"><span>คะแนน</span><b id="miniScore">0.00</b><span>/ 100</span></div>
   <div class="tools">
     <button class="btn" id="btnExport">⬇ ส่งออกไฟล์สำรอง</button>
-    <button class="btn" id="btnImport">⬆ นำเข้า</button>
+    <button class="btn" id="btnImport">⬆ นำเข้าไฟล์</button>
+    <button class="btn" id="btnPaste">📋 วางข้อความ</button>
     <button class="btn" id="btnTest">🧪 ทดสอบการคำนวณ</button>
     <input type="file" id="fileImport" accept=".json,application/json" hidden>
   </div>
@@ -934,7 +936,7 @@ function renderReport(){
   <div class="field"><label>ตำแหน่งผู้จัดทำ</label><input type="text" data-cfg="pos" value="${esc(c.pos)}"></div>
   <div class="field"><label>ชื่อ ผอ.เขต</label><input type="text" data-cfg="director" value="${esc(c.director)}"></div></div>
   <div class="field"><label>ข้อเสนอเพิ่มเติมต่อ ผอ.เขต (ไม่บังคับ)</label><textarea data-cfg="note" rows="3" class="in" style="width:100%;padding:8px;border:1px solid #b9c9bf;border-radius:8px">${esc(c.note)}</textarea></div>
-  <button class="btn pri" id="btnPrint">🖨 พิมพ์ / บันทึกเป็น PDF</button></div>
+  <button class="btn pri" id="btnPrint">🖨 พิมพ์ / บันทึกเป็น PDF</button> <button class="btn" id="btnRepDl">⬇ ดาวน์โหลดรายงาน (.html สำหรับพิมพ์)</button></div>
  <div id="report">
   <h1>รายงานสรุปผลการประเมินตนเอง</h1>
   <div class="rc">สำนักงานเขตพื้นที่การศึกษาสีเขียวที่ยั่งยืน · ${ORG}${c.fy?' · ปี '+esc(c.fy):''}</div>
@@ -1088,35 +1090,61 @@ function renderEvidenceKeep(){const y=window.scrollY;const open=[...document.que
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.p);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on');});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on');});
-document.addEventListener('click',e=>{if(e.target.id==='btnPrint'){renderReport();window.print();}
+document.addEventListener('click',e=>{if(e.target.id==='btnPrint'){renderReport();try{window.print();}catch(err){}if(window.claude)toast('ถ้าไม่มีหน้าต่างพิมพ์ขึ้น ให้กด “ดาวน์โหลดรายงาน” แล้วเปิดไฟล์เพื่อพิมพ์');}
  if(e.target.id==='btnTest')showTest();
  if(e.target.id==='btnExport')exportData();
+ if(e.target.id==='btnPaste')pasteImport();
+ if(e.target.id==='btnRepDl')downloadReport();
  if(e.target.id==='btnImport')$('#fileImport').click();});
+function downloadReport(){
+ renderReport();const css=document.querySelector('style').textContent;
+ const doc='<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>รายงานสรุปผลการประเมินตนเอง สพป.หนองคาย เขต 1</title><style>'+css+'</style></head><body><main><section class="page on" id="page-report">'+document.getElementById('report').outerHTML+'</section></main></body></html>';
+ saveFile('รายงานสรุป-สพป-หนองคาย-เขต1.html',doc,'text/html').then(ok=>{if(ok)toast('ดาวน์โหลดรายงานแล้ว เปิดไฟล์แล้วกดพิมพ์ได้เลย');});
+}
 window.addEventListener('beforeprint',()=>{renderReport();});
 
+/* ---------- กล่องข้อความในหน้า (ใช้แทน alert/confirm ที่กรอบเผยแพร่ไม่รองรับ) ---------- */
+function showMsg(html){$('#modalBox').innerHTML=html+'<div style="margin-top:12px;text-align:right"><button class="btn pri" data-act="closemodal">ปิด</button></div>';$('#modal').classList.add('on');}
+function askConfirm(html,yes){
+ $('#modalBox').innerHTML=html+'<div style="margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-act="closemodal">ยกเลิก</button><button class="btn pri" id="cfYes">ยืนยัน</button></div>';
+ $('#modal').classList.add('on');$('#cfYes').onclick=()=>{$('#modal').classList.remove('on');yes();};
+}
+/* บันทึกไฟล์: ใช้ความสามารถ downloads เมื่อเผยแพร่ ไม่งั้นใช้ลิงก์ดาวน์โหลดปกติ; ถ้าไม่ได้ให้คัดลอกข้อความ */
+let DL=null;
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d;}).catch(()=>{});}catch(e){}
+async function saveFile(name,text,mime){
+ if(window.claude){
+  if(DL){try{await DL.save({filename:name,data:new Blob([text],{type:mime})});return true;}catch(e){}}
+  fallbackCopy(name,text);return false;
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);return true;
+}
+function fallbackCopy(name,text){
+ showMsg(`<h2>บันทึกไฟล์โดยตรงไม่ได้ในหน้านี้</h2><p>คัดลอกข้อความด้านล่างไปวางเก็บเป็นไฟล์ <b>${esc(name)}</b> (หรือใช้ปุ่ม “นำเข้า” → วางข้อความ เมื่อต้องการกู้ข้อมูล)</p><textarea id="fbTa" readonly style="width:100%;height:180px;font-size:.8rem"></textarea><button class="btn" id="fbCopy">คัดลอก</button>`);
+ $('#fbTa').value=text;$('#fbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('คัดลอกแล้ว');}catch(e){$('#fbTa').select();toast('กด Ctrl+C เพื่อคัดลอก');}};
+}
 /* ---------- ส่งออก / นำเข้า ---------- */
 function exportData(){
- const blob=new Blob([JSON.stringify({app:'gsa-nk1-dashboard',version:1,exportedAt:new Date().toISOString(),state:S},null,1)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  const d=new Date(),p=n=>String(n).padStart(2,'0');
- a.download=`green-office-nk1-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`;
- document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
- toast('ส่งออกไฟล์สำรองแล้ว');
+ const name=`green-office-nk1-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`;
+ saveFile(name,JSON.stringify({app:'gsa-nk1-dashboard',version:1,exportedAt:d.toISOString(),state:S},null,1),'application/json').then(ok=>{if(ok)toast('ส่งออกไฟล์สำรองแล้ว');});
+}
+function importText(txt){
+ try{
+  const j=JSON.parse(txt);
+  if(!j||j.app!=='gsa-nk1-dashboard'||!j.state)throw new Error('ไม่ใช่ไฟล์สำรองของแดชบอร์ดนี้');
+  askConfirm('<h2>นำเข้าไฟล์สำรอง</h2><p>ข้อมูลปัจจุบันทั้งหมดจะถูก <b>แทนที่</b> ด้วยข้อมูลในไฟล์นี้ ต้องการดำเนินการต่อหรือไม่?</p>',()=>{S=normalize(j.state);save();go(CUR);toast('นำเข้าข้อมูลเรียบร้อย');});
+ }catch(err){showMsg('<h2>นำเข้าไม่สำเร็จ</h2><p>'+esc(err.message)+'</p>');}
 }
 $('#fileImport').addEventListener('change',e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- const rd=new FileReader();
- rd.onload=()=>{
-  try{
-   const j=JSON.parse(rd.result);
-   if(!j||j.app!=='gsa-nk1-dashboard'||!j.state)throw new Error('ไม่ใช่ไฟล์สำรองของแดชบอร์ดนี้');
-   if(!confirm('นำเข้าไฟล์สำรองนี้และ “แทนที่” ข้อมูลปัจจุบันทั้งหมด ใช่หรือไม่?'))return;
-   S=normalize(j.state);save();go(CUR);toast('นำเข้าข้อมูลเรียบร้อย');
-  }catch(err){alert('นำเข้าไม่สำเร็จ: '+err.message);}
- };
- rd.onerror=()=>alert('อ่านไฟล์ไม่สำเร็จ');
- rd.readAsText(f);
+ const rd=new FileReader();rd.onload=()=>importText(rd.result);rd.onerror=()=>showMsg('<h2>อ่านไฟล์ไม่สำเร็จ</h2>');rd.readAsText(f);
 });
+function pasteImport(){
+ showMsg('<h2>นำเข้าจากข้อความที่คัดลอก</h2><textarea id="piTa" style="width:100%;height:160px" placeholder="วางข้อความไฟล์สำรอง (.json) ที่นี่"></textarea><button class="btn pri" id="piGo">นำเข้า</button>');
+ $('#piGo').onclick=()=>{const t=$('#piTa').value;$('#modal').classList.remove('on');importText(t);};
+}
 
 /* ---------- เริ่มต้น ---------- */
 window.GSA={get S(){return S;},set S(v){S=v;},evalAll,evalInd,fullState,blank,normalize,runSelfTest,IDX,I,CATS,go,save,W};
